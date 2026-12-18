@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Export proof of concept (admins: Settings → "تجربة تصدير PDF و Excel"): sample receipt voucher (half A4) and invoice (A4) as PDF, and a sample financial report as Excel, saved to the phone's Downloads or shared. Pure PHP writers (no extensions needed): `App\Support\Export\ImagePdf`, `App\Support\Export\Xlsx`; amounts in Arabic words (`App\Support\Tafqeet`); new `Gallery.SaveFile` bridge function to save files into Downloads.
+
 ## [1.2.0] - 2026-11-04
 
 ### Added

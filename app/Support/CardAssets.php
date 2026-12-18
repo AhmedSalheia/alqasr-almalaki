@@ -45,4 +45,12 @@ class CardAssets
 
         return static::$logos[$file] ??= 'data:image/png;base64,'.base64_encode((string) @file_get_contents(static::dir().'/'.$file));
     }
+
+    /** Any PNG in resources/card as a data: URL (documents: signature, stamp). */
+    public static function image(string $file): string
+    {
+        $file = basename($file);
+
+        return static::$logos[$file] ??= 'data:image/png;base64,'.base64_encode((string) @file_get_contents(static::dir().'/'.$file));
+    }
 }

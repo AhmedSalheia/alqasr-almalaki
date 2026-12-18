@@ -1,6 +1,6 @@
 {{-- The shareable event card. Fixed 540 x 675 CSS px -> exported at 2x = 1080 x 1350 PNG (4:5).
      Every line that must stay on one line is "whitespace-nowrap"; the logo is a data: URL and the
-     fonts come from /card/fonts.css, so the PNG looks exactly like the screen. --}}
+     fonts come from /card/font-faces, so the PNG looks exactly like the screen. --}}
 @props(['event', 'style' => 'ivory', 'payments' => true])
 @php
     use App\Support\CardAssets;
