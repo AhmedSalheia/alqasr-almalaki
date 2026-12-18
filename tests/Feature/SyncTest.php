@@ -20,6 +20,7 @@ class SyncTest extends TestCase
     {
         parent::setUp();
         $this->signIn();
+        AppState::put(\App\Services\DocumentNumbers::CODE_KEY, 3);
     }
 
     protected function profile(array $devices = [['id' => 'device-A']], bool $active = true): array
@@ -38,13 +39,13 @@ class SyncTest extends TestCase
                 ['updateTime' => '2026-10-20T10:00:00.1Z', 'transformResults' => [['timestampValue' => '2026-10-20T10:00:00.1Z']]],
                 ['updateTime' => '2026-10-20T10:00:00.1Z', 'transformResults' => [['timestampValue' => '2026-10-20T10:00:00.1Z']]],
             ]]),
-            self::DOCS.':runQuery' => Http::response([
-                ['document' => $this->doc('events/remote-1', [
+            self::DOCS.':runQuery' => $this->queryByCollection(['events' => [
+                $this->doc('events/remote-1', [
                     'groomName' => 'عن بعد', 'date' => '2026-11-07', 'startTime' => '21:00', 'endTime' => null,
                     'djName' => 'DJ X', 'djPhone' => '0598887777', 'phone' => '0599', 'totalCost' => 9000.0, 'paidAmount' => 9000.0,
                     'notes' => '', 'deleted' => false, 'updatedAt' => new \DateTimeImmutable('2026-10-20T09:00:00Z'),
-                ])],
-            ]),
+                ]),
+            ]]),
         ]);
 
         $result = app(SyncService::class)->sync();
@@ -97,9 +98,9 @@ class SyncTest extends TestCase
 
         Http::fake([
             self::DOCS.'/users/u1' => Http::response($this->profile()),
-            self::DOCS.':runQuery' => Http::response([
-                ['document' => $this->doc('events/ev-9', ['groomName' => 'Old', 'date' => '2026-11-05', 'startTime' => '20:00', 'deleted' => true, 'updatedAt' => new \DateTimeImmutable('2026-10-20T09:00:00Z')])],
-            ]),
+            self::DOCS.':runQuery' => $this->queryByCollection(['events' => [
+                $this->doc('events/ev-9', ['groomName' => 'Old', 'date' => '2026-11-05', 'startTime' => '20:00', 'deleted' => true, 'updatedAt' => new \DateTimeImmutable('2026-10-20T09:00:00Z')]),
+            ]]),
         ]);
 
         app(SyncService::class)->sync();

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\Syncs;
 
 /**
  * A venue reservation ("event").
@@ -21,12 +23,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $dj_phone
  * @property string|null $phone
  * @property string $total_cost
- * @property string $paid_amount
+ * @property string $paid_amount opening balance: what was paid before receipt vouchers existed
  * @property string|null $notes
  * @property bool $deleted
  * @property string $sync_status
  */
-class Event extends Model
+class Event extends Model implements Syncs
 {
     use HasUuids;
 
@@ -80,9 +82,35 @@ class Event extends Model
         return (float) $this->discount > 0;
     }
 
+    public static function collection(): string
+    {
+        return 'events';
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('date')->orderBy('created_at');
+    }
+
+    /** Paid before receipt vouchers existed (kept as an opening balance). */
+    public function openingPaid(): float
+    {
+        return (float) $this->paid_amount;
+    }
+
+    /** Opening balance + every payment (voucher) that is not cancelled. */
+    public function totalPaid(): float
+    {
+        $vouchers = $this->relationLoaded('payments')
+            ? $this->payments->where('cancelled', false)->sum(fn (Payment $p) => (float) $p->amount)
+            : (float) $this->payments()->active()->sum('amount');
+
+        return round($this->openingPaid() + $vouchers, 2);
+    }
+
     public function remaining(): float
     {
-        return max(0, $this->netCost() - (float) $this->paid_amount);
+        return max(0, round($this->netCost() - $this->totalPaid(), 2));
     }
 
     /** A reservation that starts before 14:00 is a morning reservation (nothing is stored: it is just the time). */

@@ -98,7 +98,10 @@ class AuthSession
      */
     public function logout(): void
     {
-        AppState::forget(self::KEY, 'sync.cursor', 'sync.last_success_at', 'sync.last_error', 'sync.last_attempt_at', 'sync.online');
+        // The phone code and document counters stay: numbers must never repeat on this phone.
+        AppState::forget(self::KEY, 'sync.cursor', 'sync.cursor.payments', 'sync.cursor.expenses', 'sync.last_success_at', 'sync.last_error', 'sync.last_attempt_at', 'sync.online');
         \App\Models\Event::query()->delete();
+        \App\Models\Payment::query()->delete();
+        \App\Models\Expense::query()->delete();
     }
 }

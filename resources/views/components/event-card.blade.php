@@ -22,7 +22,7 @@
     if ($event->hasDiscount()) {
         $money[] = ['event.discount', $event->discount, '', ''];
     }
-    $money[] = ['event.paid_amount', $event->paid_amount, $royal ? 'text-emerald-300' : 'text-emerald-700', ''];
+    $money[] = ['event.paid_amount', $event->totalPaid(), $royal ? 'text-emerald-300' : 'text-emerald-700', ''];
     $money[] = ['event.remaining', $event->remaining(), $royal ? 'text-rose-300' : 'text-rose-700', ''];
 @endphp
 <div {{ $attributes }} dir="{{ $rtl ? 'rtl' : 'ltr' }}" lang="{{ app()->getLocale() }}"

@@ -52,7 +52,7 @@
             if ($event->hasDiscount()) {
                 $money[] = [__('event.discount'), $event->discount, 'text-accent'];
             }
-            $money[] = [__('event.paid_amount'), $event->paid_amount, 'text-emerald-600 dark:text-emerald-400'];
+            $money[] = [__('event.paid_amount'), $event->totalPaid(), 'text-emerald-600 dark:text-emerald-400'];
             $money[] = [__('event.remaining'), $event->remaining(), $event->remaining() > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-400'];
         @endphp
         <div class="grid {{ count($money) === 4 ? 'grid-cols-4' : 'grid-cols-3' }} divide-x divide-line text-center rtl:divide-x-reverse">
@@ -80,6 +80,46 @@
         @if ($event->created_by_name)
             <div class="px-4 py-2.5 text-[12px] text-ink-soft">{{ __('event.added_by', ['name' => $event->created_by_name]) }}</div>
         @endif
+    </section>
+
+    {{-- Payments (receipt vouchers) --}}
+    <section class="panel overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-4 py-3.5">
+            <h2 class="flex items-center gap-1.5 text-[15px] font-bold text-ink"><x-icon name="wallet" class="size-4.5 text-accent" />{{ __('finance.payments') }}</h2>
+            @if ($event->remaining() > 0)
+                <a href="{{ route('payments.create', $event) }}" wire:navigate class="btn-gold px-3.5 py-2 text-[13px]"><x-icon name="plus" class="size-4" stroke="2.4" />{{ __('finance.record_payment') }}</a>
+            @endif
+        </div>
+        <div class="divide-y divide-line border-t border-line">
+            @if ($event->openingPaid() > 0)
+                <div class="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                    <span class="text-ink-soft">{{ __('finance.opening_balance') }}</span>
+                    <span class="font-latin font-bold text-ink">{{ Format::money($event->openingPaid()) }}</span>
+                </div>
+            @endif
+            @forelse ($payments as $p)
+                <a href="{{ route('payments.show', $p) }}" wire:navigate wire:key="pay-{{ $p->id }}" @class(['flex items-center gap-3 px-4 py-3 active:bg-surface-2', 'opacity-60' => $p->cancelled])>
+                    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><x-icon name="check" class="size-4" stroke="2.6" /></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 text-[13px] text-ink-soft">
+                            <span class="font-latin font-bold text-ink" dir="ltr">{{ $p->number ?? __('finance.number_pending') }}</span>
+                            <span class="font-latin" dir="ltr">{{ $p->date->format('d/m/Y') }}</span>
+                            <span>{{ $p->method === 'bank' ? __('finance.method_bank') : __('finance.method_cash') }}</span>
+                        </div>
+                        <div class="truncate text-[12px] text-ink-soft">{{ __('finance.recorded_by', ['name' => $p->created_by_name]) }}</div>
+                    </div>
+                    @if ($p->cancelled)
+                        <span class="chip bg-rose-500/12 text-rose-700 dark:text-rose-300">{{ __('finance.cancelled') }}</span>
+                    @endif
+                    <span @class(['font-latin text-[16px] font-bold', 'text-emerald-600 dark:text-emerald-400' => ! $p->cancelled, 'text-ink-soft line-through' => $p->cancelled])>{{ Format::money($p->amount) }}</span>
+                    <x-icon name="chevron-right" class="size-4 shrink-0 text-ink-soft/50 rtl:rotate-180" />
+                </a>
+            @empty
+                @if ($event->openingPaid() <= 0)
+                    <div class="px-4 py-4 text-center text-[13px] text-ink-soft">{{ __('finance.no_payments') }}</div>
+                @endif
+            @endforelse
+        </div>
     </section>
 
     {{-- Card --}}

@@ -40,7 +40,10 @@ class EventForm extends Component
 
     public string $total_cost = '';
 
+    /** New reservations only: an optional first payment (deposit) — it gets a receipt voucher. */
     public string $paid_amount = '';
+
+    public string $deposit_method = 'cash';
 
     /** A fixed amount (₪) taken off the total — not a percentage. */
     public string $discount = '';
@@ -63,7 +66,6 @@ class EventForm extends Component
             }
             $this->phone = (string) $event->phone;
             $this->total_cost = $this->plain($event->total_cost);
-            $this->paid_amount = $this->plain($event->paid_amount);
             $this->discount = $this->plain($event->discount);
 
             $this->notes = (string) $event->notes;
@@ -130,7 +132,9 @@ class EventForm extends Component
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
             'total_cost' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'discount' => ['nullable', 'numeric', 'min:0', Rule::when(is_numeric($this->total_cost), ['lte:total_cost'])],
-            'paid_amount' => ['nullable', 'numeric', 'min:0', Rule::when(is_numeric($this->total_cost), ['max:'.$this->netTotal()])],
+            // Creating: optional deposit (≤ total after discount). Editing: payments are recorded as vouchers instead.
+            'paid_amount' => $this->event ? ['nullable'] : ['nullable', 'numeric', 'min:0', Rule::when(is_numeric($this->total_cost), ['max:'.$this->netTotal()])],
+            'deposit_method' => [Rule::in(\App\Models\Payment::METHODS)],
             'notes' => ['nullable', 'string', 'max:3000'],
         ];
     }
@@ -145,7 +149,23 @@ class EventForm extends Component
 
     protected function validationAttributes(): array
     {
-        return collect(array_keys($this->rules()))->mapWithKeys(fn ($k) => [$k => __('event.'.$k)])->all();
+        return collect(array_keys($this->rules()))->mapWithKeys(fn ($k) => [$k => __('event.'.$k)])
+            ->merge(['paid_amount' => __('finance.first_payment'), 'deposit_method' => __('finance.method')])->all();
+    }
+
+    public function setDepositMethod(string $method): void
+    {
+        $this->deposit_method = in_array($method, \App\Models\Payment::METHODS, true) ? $method : 'cash';
+    }
+
+    /** What is already paid on this reservation (editing), or the deposit being typed (creating). */
+    public function paidSoFar(): float
+    {
+        if ($this->event) {
+            return $this->event->totalPaid();
+        }
+
+        return is_numeric($this->paid_amount) ? (float) $this->paid_amount : 0;
     }
 
     /** Normalise Arabic-Indic digits typed on Arabic keyboards. */
@@ -158,7 +178,7 @@ class EventForm extends Component
         ]);
     }
 
-    public function save(AuthSession $session, SyncScheduler $scheduler)
+    public function save(AuthSession $session, SyncScheduler $scheduler, \App\Services\Payments $payments)
     {
         foreach (['phone', 'dj_phone', 'total_cost', 'discount', 'paid_amount'] as $f) {
             $this->{$f} = trim($this->normaliseDigits($this->{$f}));
@@ -167,8 +187,16 @@ class EventForm extends Component
 
         $data = $this->validate();
         $data['total_cost'] = (float) ($data['total_cost'] ?: 0);
-        $data['paid_amount'] = (float) ($data['paid_amount'] ?: 0);
         $data['discount'] = (float) ($data['discount'] ?: 0);
+        $deposit = $this->event ? 0.0 : (float) ($data['paid_amount'] ?: 0);
+        unset($data['paid_amount'], $data['deposit_method']);   // the opening balance is never edited here
+
+        // The total after discount can't drop below what has been paid already.
+        if ($this->event && $data['total_cost'] > 0 && round($data['total_cost'] - $data['discount'], 2) < $this->event->totalPaid()) {
+            $this->addError('discount', __('finance.net_below_paid', ['paid' => \App\Support\Format::money($this->event->totalPaid())]));
+
+            return null;
+        }
         $data['end_time'] = $data['end_time'] ?: null;
         foreach (['dj_name', 'dj_phone', 'phone', 'notes'] as $f) {
             $data[$f] = filled($data[$f]) ? trim($data[$f]) : null;
@@ -189,10 +217,14 @@ class EventForm extends Component
             $message = __('event.updated');
         } else {
             $event = Event::create($data + [
+                'paid_amount' => 0,
                 'created_by' => $session->uid(),
                 'created_by_name' => $session->name(),
             ]);
             $message = __('event.created');
+            if ($deposit > 0) {
+                $payments->record($event, ['amount' => $deposit, 'method' => $this->deposit_method]);
+            }
         }
 
         $scheduler->request();
