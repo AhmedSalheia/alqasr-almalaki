@@ -100,19 +100,12 @@
 
     {{-- Finance (admins) --}}
     @if ($isAdmin)
-        <a href="{{ route('admin.expenses') }}" wire:navigate class="panel flex items-center justify-between p-5 text-[15px] font-bold text-ink">
-            <span class="flex items-center gap-2"><x-icon name="wallet" class="size-4 text-accent" />{{ __('finance.weekly_expenses') }}</span>
+        <a href="{{ route('admin.finance') }}" wire:navigate class="panel flex items-center justify-between p-5 text-[15px] font-bold text-ink">
+            <span class="flex items-center gap-2"><x-icon name="wallet" class="size-4 text-accent" />{{ __('finance.finance') }}</span>
             <x-icon name="chevron-right" class="size-5 text-ink-soft rtl:rotate-180" />
         </a>
     @endif
 
-    {{-- Proof of concept: PDF / Excel export test page (admins) --}}
-    @if ($isAdmin)
-        <a href="{{ route('admin.export-lab') }}" wire:navigate class="panel flex items-center justify-between p-5 text-[15px] font-bold text-ink">
-            <span class="flex items-center gap-2"><x-icon name="download" class="size-4 text-accent" />تجربة تصدير PDF و Excel</span>
-            <x-icon name="chevron-right" class="size-5 text-ink-soft rtl:rotate-180" />
-        </a>
-    @endif
 
     {{-- Venue details (admins): shown on every event card, synced to all phones --}}
     @if ($isAdmin)

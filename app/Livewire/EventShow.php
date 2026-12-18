@@ -64,13 +64,15 @@ class EventShow extends Component
         return $this->redirectRoute('calendar', ['d' => $this->event->date->toDateString()], navigate: true);
     }
 
-    public function render()
+    public function render(AuthSession $session)
     {
         $digits = preg_replace('/\D+/', '', (string) $this->event->phone);
 
         $this->event->load('payments');
 
         return view('livewire.event-show', [
+            'activeInvoice' => $this->event->activeInvoice(),
+            'isAdmin' => $session->isAdmin(),
             'payments' => $this->event->payments->sortByDesc(fn ($p) => $p->date->format('Y-m-d').$p->created_at)->values(),
             'isNative' => Native::isNative(),
             'phoneDigits' => $digits,

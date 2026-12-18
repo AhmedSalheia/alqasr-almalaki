@@ -122,6 +122,31 @@
         </div>
     </section>
 
+    {{-- Invoice --}}
+    @if ($activeInvoice || $isAdmin)
+        <section class="panel overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-4 py-3.5">
+                <h2 class="flex items-center gap-1.5 text-[15px] font-bold text-ink"><x-icon name="notes" class="size-4.5 text-accent" />{{ __('finance.invoice') }}</h2>
+                @if ($isAdmin && ! $activeInvoice)
+                    <a href="{{ route('invoices.create', $event) }}" wire:navigate class="btn-gold px-3.5 py-2 text-[13px]"><x-icon name="plus" class="size-4" stroke="2.4" />{{ __('finance.issue_invoice') }}</a>
+                @endif
+            </div>
+            @if ($activeInvoice)
+                <a href="{{ route('invoices.show', $activeInvoice) }}" wire:navigate class="flex items-center gap-3 border-t border-line px-4 py-3 active:bg-surface-2">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-gold-500/12 text-accent"><x-icon name="notes" class="size-4" /></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-latin text-[14px] font-bold text-ink" dir="ltr" style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }}">{{ $activeInvoice->number ?? __('finance.number_pending') }}</div>
+                        <div class="truncate text-[12px] text-ink-soft">{{ $activeInvoice->to_name }} · <span class="font-latin" dir="ltr">{{ $activeInvoice->date->format('d/m/Y') }}</span></div>
+                    </div>
+                    <span class="font-latin text-[16px] font-bold text-ink">{{ Format::money($activeInvoice->total) }}</span>
+                    <x-icon name="chevron-right" class="size-4 shrink-0 text-ink-soft/50 rtl:rotate-180" />
+                </a>
+            @else
+                <div class="border-t border-line px-4 py-4 text-center text-[13px] text-ink-soft">{{ __('finance.no_invoice') }}</div>
+            @endif
+        </section>
+    @endif
+
     {{-- Card --}}
     <section class="space-y-3"
              x-data="cardExporter({

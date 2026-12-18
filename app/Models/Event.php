@@ -92,6 +92,17 @@ class Event extends Model implements Syncs
         return $this->hasMany(Payment::class)->orderBy('date')->orderBy('created_at');
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->orderByDesc('created_at');
+    }
+
+    /** The current invoice (one active invoice per reservation), if any. */
+    public function activeInvoice(): ?Invoice
+    {
+        return $this->invoices()->active()->first();
+    }
+
     /** Paid before receipt vouchers existed (kept as an opening balance). */
     public function openingPaid(): float
     {

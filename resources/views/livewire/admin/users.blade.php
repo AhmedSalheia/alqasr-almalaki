@@ -4,9 +4,12 @@
             <h1 class="font-display text-[24px] font-bold gold-text">{{ __('admin.users_title') }}</h1>
             <p class="text-[13px] text-ink-soft">{{ __('admin.users_sub') }}</p>
         </div>
-        <button wire:click="$toggle('creating')" class="btn-gold shrink-0 px-4 py-2.5 text-[14px]">
-            <x-icon name="{{ $creating ? 'x' : 'plus' }}" class="size-4" stroke="2.4" />{{ $creating ? __('app.cancel') : __('admin.add_user') }}
-        </button>
+        <div class="flex shrink-0 gap-2">
+            <a href="{{ route('admin.devices') }}" wire:navigate class="btn-outline shrink-0 px-3 py-2.5 text-[14px]"><x-icon name="smartphone" class="size-4" />{{ __('app.devices') }}</a>
+            <button wire:click="$toggle('creating')" class="btn-gold shrink-0 px-4 py-2.5 text-[14px]">
+                <x-icon name="{{ $creating ? 'x' : 'plus' }}" class="size-4" stroke="2.4" />{{ $creating ? __('app.cancel') : __('admin.add_user') }}
+            </button>
+        </div>
     </div>
 
     @if ($creating)
