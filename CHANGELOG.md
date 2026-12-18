@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-18
 
 ### Added
 - Invoices (فاتورة, no tax): admins issue one from a reservation with as many service lines as needed (description + amount; earlier lines are suggested). The total is the lines minus the reservation's discount. Lines and amounts are frozen once issued; paid status and voucher numbers stay live. Re-issuing cancels the previous invoice (it keeps its number). A4 PDF in the approved design; staff can view.
