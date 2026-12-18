@@ -11,6 +11,9 @@ use App\Livewire\Auth\PendingDevice;
 use App\Livewire\Calendar;
 use App\Livewire\EventForm;
 use App\Livewire\EventShow;
+use App\Livewire\PaymentForm;
+use App\Livewire\VoucherShow;
+use App\Livewire\Admin\Expenses;
 use App\Livewire\Settings;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +31,9 @@ Route::middleware('signed.in')->group(function () {
     Route::get('/events/create', EventForm::class)->name('events.create');
     Route::get('/events/{event}', EventShow::class)->name('events.show');
     Route::get('/events/{event}/edit', EventForm::class)->name('events.edit');
+    // Payments = receipt vouchers (staff and admins record them; only admins cancel)
+    Route::get('/events/{event}/payments/create', PaymentForm::class)->name('payments.create');
+    Route::get('/payments/{payment}', VoucherShow::class)->name('payments.show');
     Route::post('/events/{event}/card', [CardController::class, 'store'])->name('events.card');
     // No file extension on purpose: the phone's web view serves any URL ending in .css/.js/.json…
     // from the app bundle instead of asking PHP, so "/card/fonts.css" never reached Laravel there.
@@ -49,6 +55,7 @@ Route::middleware('signed.in')->group(function () {
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/users', Users::class)->name('admin.users');
         Route::get('/devices', DeviceRequests::class)->name('admin.devices');
+        Route::get('/expenses', Expenses::class)->name('admin.expenses');
         Route::get('/export-lab', ExportLab::class)->name('admin.export-lab');
         Route::post('/export-lab/xlsx', [ExportController::class, 'sampleXlsx'])->name('exports.sample-xlsx');
     });

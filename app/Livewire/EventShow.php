@@ -68,7 +68,10 @@ class EventShow extends Component
     {
         $digits = preg_replace('/\D+/', '', (string) $this->event->phone);
 
+        $this->event->load('payments');
+
         return view('livewire.event-show', [
+            'payments' => $this->event->payments->sortByDesc(fn ($p) => $p->date->format('Y-m-d').$p->created_at)->values(),
             'isNative' => Native::isNative(),
             'phoneDigits' => $digits,
             'whatsapp' => Event::whatsappNumber($this->event->phone),

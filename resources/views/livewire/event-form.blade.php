@@ -1,4 +1,4 @@
-@php $remaining = max(0, $this->netTotal() - (float) (is_numeric($paid_amount) ? $paid_amount : 0)); @endphp
+@php $remaining = max(0, $this->netTotal() - $this->paidSoFar()); @endphp
 <form wire:submit="save" class="space-y-4">
     <div class="text-center">
         <h1 class="font-display text-[26px] font-bold gold-text">{{ $heading }}</h1>
@@ -89,15 +89,32 @@
                 </div>
                 @error('total_cost') <p class="field-error">{{ $message }}</p> @enderror
             </div>
-            <div>
-                <label class="field-label" for="paid_amount">{{ __('event.paid_amount') }}</label>
-                <div class="relative">
-                    <input id="paid_amount" type="text" inputmode="decimal" wire:model.live.debounce.400ms="paid_amount" class="field pe-9 font-latin text-[18px] font-bold" placeholder="0">
-                    <span class="pointer-events-none absolute inset-y-0 end-3 grid place-items-center text-ink-soft">{{ config('alqasr.currency.symbol') }}</span>
+            @if (! $event)
+                <div>
+                    <label class="field-label" for="paid_amount">{{ __('finance.first_payment') }}</label>
+                    <div class="relative">
+                        <input id="paid_amount" type="text" inputmode="decimal" wire:model.live.debounce.400ms="paid_amount" class="field pe-9 font-latin text-[18px] font-bold" placeholder="0">
+                        <span class="pointer-events-none absolute inset-y-0 end-3 grid place-items-center text-ink-soft">{{ config('alqasr.currency.symbol') }}</span>
+                    </div>
+                    @error('paid_amount') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
-                @error('paid_amount') <p class="field-error">{{ $message }}</p> @enderror
-            </div>
+            @else
+                <div>
+                    <div class="field-label">{{ __('finance.total_paid') }}</div>
+                    <div class="field flex items-center justify-between bg-surface-2 font-latin text-[18px] font-bold text-emerald-600 dark:text-emerald-400">{{ \App\Support\Format::money($event->totalPaid()) }}</div>
+                </div>
+            @endif
         </div>
+        @if (! $event && is_numeric($paid_amount) && (float) $paid_amount > 0)
+            <div>
+                <div class="field-label">{{ __('finance.method') }} <span class="font-normal opacity-70">— {{ __('finance.first_payment_hint') }}</span></div>
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach (['cash' => __('finance.method_cash'), 'bank' => __('finance.method_bank')] as $key => $label)
+                        <button type="button" wire:click="setDepositMethod('{{ $key }}')" @class(['rounded-2xl border px-3 py-2.5 text-[14px] font-bold transition', 'border-gold-500 bg-gold-500/10 text-accent' => $deposit_method === $key, 'border-line text-ink-soft' => $deposit_method !== $key])>{{ $label }}</button>
+                    @endforeach
+                </div>
+            </div>
+        @endif
         <div>
             <label class="field-label" for="discount">{{ __('event.discount') }} <span class="font-normal opacity-70">({{ __('event.discount_hint') }})</span></label>
             <div class="relative">

@@ -339,7 +339,8 @@ document.addEventListener('alpine:init', () => {
             }
             const what = { saved: 'saved to Downloads', share: 'share sheet opened', browser: 'downloaded' }[json.mode] || json.mode;
             this.note('✓ ' + json.file + ' — ' + what + ' (' + secs + 's)');
-            window.toast(json.mode === 'saved' ? 'تم الحفظ في التنزيلات' : (json.mode === 'share' ? 'تم فتح المشاركة' : 'تم التنزيل'));
+            const m = opts.messages || {};
+            window.toast(json.mode === 'saved' ? (m.saved || 'تم الحفظ في التنزيلات') : (json.mode === 'share' ? (m.share || 'تم فتح المشاركة') : (m.browser || 'تم التنزيل')));
         },
         async exportPdf(which, action) {
             if (this.busy) return;
@@ -347,8 +348,8 @@ document.addEventListener('alpine:init', () => {
             const t0 = performance.now();
             let stage = 'render';
             try {
-                const docs = { voucher: [['doc-voucher', 'A5-landscape']], invoice: [['doc-invoice', 'A4']] };
-                docs.both = [...docs.voucher, ...docs.invoice];
+                const docs = opts.docs || { voucher: [['doc-voucher', 'A5-landscape']], invoice: [['doc-invoice', 'A4']] };
+                if (!opts.docs) docs.both = [...docs.voucher, ...docs.invoice];
                 const pages = [], sizes = [];
                 for (const [id, size] of docs[which]) {
                     const node = document.getElementById(id);
@@ -359,14 +360,14 @@ document.addEventListener('alpine:init', () => {
                     this.note('… ' + id + ' drawn ' + Math.round(blob.size / 1024) + ' KB (' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
                 }
                 stage = 'upload';
-                const names = { voucher: 'receipt-voucher', invoice: 'invoice', both: 'voucher-and-invoice' };
+                const names = opts.names || { voucher: 'receipt-voucher', invoice: 'invoice', both: 'voucher-and-invoice' };
                 this.finish(await this.send(opts.pdfUrl, { action, name: names[which], title: names[which], 'sizes[]': sizes, 'pages[]': pages }), t0);
             } catch (e) {
                 stage = e.stage || stage;
                 console.error('[export]', stage, e);
                 this.report(stage, e);
                 this.note('✗ ' + stage + ': ' + describeError(e));
-                window.toast('تعذر التصدير (' + stage + ': ' + describeError(e) + ')', 'error');
+                window.toast(((opts.messages || {}).failed || 'تعذر التصدير') + ' (' + stage + ': ' + describeError(e) + ')', 'error');
             } finally {
                 this.busy = false;
             }

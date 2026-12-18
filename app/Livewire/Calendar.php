@@ -126,7 +126,7 @@ class Calendar extends Component
         $gridStart = $monthStart->startOfWeek($weekStart);
         $gridEnd = $selected->endOfMonth()->endOfWeek(($weekStart + 6) % 7);
 
-        $events = Event::query()->visible()
+        $events = Event::query()->visible()->with("payments")
             ->whereBetween('date', [$gridStart->toDateString(), $gridEnd->toDateString()])
             ->ordered()->get()
             ->filter(fn (Event $e) => $this->matchesPeriod($e))
@@ -165,7 +165,7 @@ class Calendar extends Component
             'monthCount' => $monthEvents->count(),
             // Financial totals are only shown to admins.
             'showFinance' => $isAdmin,
-            'monthCollected' => $isAdmin ? $monthEvents->sum(fn (Event $e) => (float) $e->paid_amount) : 0,
+            'monthCollected' => $isAdmin ? $monthEvents->sum(fn (Event $e) => $e->totalPaid()) : 0,
             'monthRemaining' => $isAdmin ? $monthEvents->sum(fn (Event $e) => $e->remaining()) : 0,
             'strip' => $strip,
             'stripCounts' => $stripCounts,

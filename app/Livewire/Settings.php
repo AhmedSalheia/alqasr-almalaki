@@ -165,6 +165,7 @@ class Settings extends Component
             'theme' => Prefs::theme(),
             'deviceId' => $device->id(),
             'deviceName' => $device->name(),
+            'deviceCode' => \App\Services\DocumentNumbers::deviceCode(),
             'interval' => (int) config('alqasr.sync_interval'),
             'remindersOn' => ReminderService::enabled(),
             'remindersCount' => count(\App\Models\AppState::get(ReminderService::STATE, [])),

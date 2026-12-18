@@ -44,4 +44,15 @@ abstract class TestCase extends BaseTestCase
             'updateTime' => $updateTime ?? '2026-10-01T10:00:00.000000Z',
         ];
     }
+
+    /** A fake for Firestore :runQuery that answers per collection (events, payments, expenses). */
+    protected function queryByCollection(array $docsByCollection): \Closure
+    {
+        return function (\Illuminate\Http\Client\Request $request) use ($docsByCollection) {
+            $collection = $request['structuredQuery']['from'][0]['collectionId'] ?? '';
+            $docs = $docsByCollection[$collection] ?? [];
+
+            return \Illuminate\Support\Facades\Http::response($docs === [] ? [['readTime' => '2026-10-20T10:00:00Z']] : array_map(fn ($d) => ['document' => $d], $docs));
+        };
+    }
 }
