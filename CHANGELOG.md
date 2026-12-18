@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-18
 
 ### Added
 - Receipt vouchers (سندات القبض): "تسجيل دفعة" on every reservation (staff and admins) records a payment and issues a numbered voucher, shown on the reservation and exportable as a half-A4 PDF (save to Downloads or share). Admins can cancel a voucher (with a reason); nothing is ever deleted. A new reservation can take its first payment (deposit) right in the form.
