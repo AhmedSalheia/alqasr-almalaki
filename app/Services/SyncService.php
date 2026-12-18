@@ -6,6 +6,7 @@ use App\Models\AppState;
 use App\Support\Venue;
 use App\Models\Event;
 use App\Models\Expense;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\Firebase\FirebaseClient;
 use App\Services\Firebase\FirebaseException;
@@ -17,7 +18,7 @@ use Throwable;
 /**
  * Two-way sync between the local SQLite copy and Cloud Firestore.
  *
- * Collections: events (reservations), payments (receipt vouchers) and — for admins — expenses.
+ * Collections: events (reservations), payments (receipt vouchers), invoices and — for admins — expenses.
  *
  *  push: every local row with sync_status = pending is written to <collection>/{id}
  *        (batched commit, `updatedAt` set by the Firestore server clock).
@@ -168,7 +169,9 @@ class SyncService
     public function models(): array
     {
         // Expenses are admin-only (Firestore rules refuse them to staff).
-        return $this->session->isAdmin() ? [Event::class, Payment::class, Expense::class] : [Event::class, Payment::class];
+        return $this->session->isAdmin()
+            ? [Event::class, Payment::class, Invoice::class, Expense::class]
+            : [Event::class, Payment::class, Invoice::class];
     }
 
     /** @param  class-string<\App\Models\Concerns\Syncs&\Illuminate\Database\Eloquent\Model>  $model */

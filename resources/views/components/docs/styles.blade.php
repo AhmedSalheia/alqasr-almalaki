@@ -79,4 +79,20 @@
 .qdoc .sum .grand b{font-size:19px}
 .qdoc .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700}
 .qdoc .cancelled{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-18deg);border:5px solid #be123c;color:#be123c;border-radius:16px;padding:6px 34px;font-family:'El Messiri',serif;font-weight:700;font-size:64px;opacity:.75}
+/* financial report */
+.qdoc .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+.qdoc .tile{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--ivory)}
+.qdoc .tile small{display:block;font-size:12px;font-weight:700;color:var(--gold6)}
+.qdoc .tile b{display:block;font-size:24px;line-height:1.25}
+.qdoc .tile i{display:block;font-style:normal;font-size:11.5px;color:var(--soft)}
+.qdoc .tile.dark{background:var(--navy);color:#f3d88f;border-color:var(--navy)}
+.qdoc .tile.dark small{color:#e9b03c}.qdoc .tile.dark i{color:#c9d2e0}
+.qdoc .sec{font-family:'El Messiri',serif;font-weight:700;font-size:17px;margin:16px 0 6px}
+.qdoc table.rep{margin-top:0}
+.qdoc table.rep th{font-size:12px;padding:7px 10px}
+.qdoc table.rep td{font-size:12.5px;padding:6px 10px}
+.qdoc .bars{margin-top:6px;display:flex;flex-direction:column;gap:7px}
+.qdoc .bars div{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;align-items:center;gap:10px;font-size:13px}
+.qdoc .bars span.b{display:block;height:12px;border-radius:999px;background:linear-gradient(90deg,#e09a15,#c07c0c)}
+.qdoc .pageno{font-size:11px;color:var(--soft)}
 </style>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AppState;
 use App\Models\Expense;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\Firebase\FirebaseClient;
 
@@ -82,7 +83,7 @@ class DocumentNumbers
     public function numberWaitingDocuments(): int
     {
         $count = 0;
-        foreach ([[Payment::class, self::VOUCHER], [Expense::class, self::EXPENSE]] as [$model, $type]) {
+        foreach ([[Payment::class, self::VOUCHER], [Invoice::class, self::INVOICE], [Expense::class, self::EXPENSE]] as [$model, $type]) {
             foreach ($model::query()->whereNull('number')->where('sync_status', 'pending')->orderBy('created_at')->get() as $doc) {
                 if ($number = static::next($type)) {
                     $doc->forceFill(['number' => $number])->save();
