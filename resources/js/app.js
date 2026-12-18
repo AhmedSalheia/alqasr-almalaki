@@ -377,7 +377,7 @@ document.addEventListener('alpine:init', () => {
             this.busy = true;
             const t0 = performance.now();
             try {
-                this.finish(await this.send(opts.xlsxUrl, { action, name: 'financial-report' }), t0);
+                this.finish(await this.send(opts.xlsxUrl, { action, name: opts.xlsxName || 'financial-report' }), t0);
             } catch (e) {
                 this.report('xlsx', e);
                 this.note('✗ xlsx: ' + describeError(e));

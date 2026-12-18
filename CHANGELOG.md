@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-18
+
+### Added
+- Invoices (فاتورة, no tax): admins issue one from a reservation with as many service lines as needed (description + amount; earlier lines are suggested). The total is the lines minus the reservation's discount. Lines and amounts are frozen once issued; paid status and voucher numbers stay live. Re-issuing cancels the previous invoice (it keeps its number). A4 PDF in the approved design; staff can view.
+- Financial reports (admins): week, month, year or a custom range — booked income, collected income (cash, bank transfer, opening balances), expenses by category, net, and what is still owed; export as a multi-page A4 PDF or an Excel workbook (summary, collected income, reservations, expenses).
+- Finance hub (المالية) in the bottom bar for admins: this month at a glance, reports, weekly expenses, recent invoices. Devices moved to the Users page.
+- Firestore rules for `invoices`.
+
+### Removed
+- The PDF/Excel test page from Settings (replaced by the real vouchers, invoices and reports).
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

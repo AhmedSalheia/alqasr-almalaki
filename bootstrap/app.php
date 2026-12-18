@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'events/*/card',
             'exports/*',
-            'admin/export-lab/*',
+            'admin/reports/*',
             'client-log',
         ]);
         $middleware->alias([

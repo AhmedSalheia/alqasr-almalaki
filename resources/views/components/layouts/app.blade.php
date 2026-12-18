@@ -35,14 +35,14 @@
     <nav class="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl">
         <div class="mx-auto grid h-[68px] max-w-xl grid-cols-5 items-center px-2">
             @php
-                $tab = fn ($route) => request()->routeIs($route) ? 'text-accent' : 'text-ink-soft';
+                $tab = fn ($routes) => request()->routeIs(...(array) $routes) ? 'text-accent' : 'text-ink-soft';
             @endphp
             <a href="{{ route('calendar') }}" wire:navigate class="flex flex-col items-center gap-1 text-[11px] font-bold {{ $tab('calendar') }}">
                 <x-icon name="calendar" class="size-6" />{{ __('app.calendar') }}
             </a>
             @if ($isAdmin)
-                <a href="{{ route('admin.devices') }}" wire:navigate class="flex flex-col items-center gap-1 text-[11px] font-bold {{ $tab('admin.devices') }}">
-                    <x-icon name="smartphone" class="size-6" />{{ __('app.devices') }}
+                <a href="{{ route('admin.finance') }}" wire:navigate class="flex flex-col items-center gap-1 text-[11px] font-bold {{ $tab(['admin.finance', 'admin.reports', 'admin.expenses', 'invoices.*']) }}">
+                    <x-icon name="wallet" class="size-6" />{{ __('finance.finance') }}
                 </a>
             @else
                 <span></span>
@@ -53,7 +53,7 @@
                 <x-icon name="plus" class="size-8" stroke="2.4" />
             </a>
             @if ($isAdmin)
-                <a href="{{ route('admin.users') }}" wire:navigate class="flex flex-col items-center gap-1 text-[11px] font-bold {{ $tab('admin.users') }}">
+                <a href="{{ route('admin.users') }}" wire:navigate class="flex flex-col items-center gap-1 text-[11px] font-bold {{ $tab(['admin.users', 'admin.devices']) }}">
                     <x-icon name="users" class="size-6" />{{ __('app.users') }}
                 </a>
             @else

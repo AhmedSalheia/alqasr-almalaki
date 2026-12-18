@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\ExportController;
 use App\Support\Export\ImagePdf;
 use App\Support\Export\Xlsx;
 use App\Support\Tafqeet;
@@ -57,7 +56,10 @@ class ExportTest extends TestCase
 
     public function test_xlsx_is_a_readable_workbook(): void
     {
-        $bytes = ExportController::sampleWorkbook()->output();
+        $bytes = (new \App\Support\Export\Xlsx)
+            ->addSheet('الملخص', [[['تقرير', \App\Support\Export\Xlsx::TITLE]]])
+            ->addSheet('الدخل', [[['التاريخ', \App\Support\Export\Xlsx::HEADER]], ['2026-12-01', 'مديرية التربية والتعليم شرق خانيونس', [1500.0, \App\Support\Export\Xlsx::MONEY]]], [], true, 1)
+            ->output();
         $file = tempnam(sys_get_temp_dir(), 'x').'.xlsx';
         file_put_contents($file, $bytes);
 
@@ -89,31 +91,19 @@ class ExportTest extends TestCase
         $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('page.jpg', $this->jpeg());
         $this->post(route('exports.pdf'), ['action' => 'share', 'name' => 'invoice', 'sizes' => ['A4'], 'pages' => [$file]], ['Accept' => 'application/json'])
             ->assertOk()->assertJson(['ok' => true]);
-        $this->post(route('exports.ping'), ['echo' => 'x'], ['Accept' => 'application/json'])->assertOk()->assertJson(['ok' => true, 'echo' => 'x']);
     }
 
     public function test_duplicated_content_length_from_jump_is_not_post_too_large(): void
     {
         $this->signIn();
         // "95, 95" > "8388608" as text — Laravel would throw PostTooLargeException without the fix.
-        $this->call('POST', route('exports.ping'), ['echo' => 'x'], [], [], ['CONTENT_LENGTH' => '95, 95', 'HTTP_ACCEPT' => 'application/json'])
-            ->assertOk()->assertJson(['ok' => true]);
+        $this->call('POST', route('exports.pdf'), ['pages' => []], [], [], ['CONTENT_LENGTH' => '95, 95', 'HTTP_ACCEPT' => 'application/json'])
+            ->assertStatus(422)->assertJson(['ok' => false, 'stage' => 'upload']); // reached the controller
     }
 
     public function test_fonts_url_has_no_file_extension(): void
     {
         // The phone serves any URL ending in .css from the bundle instead of PHP.
         $this->assertDoesNotMatchRegularExpression('/\.(css|js|json|woff2?)$/', parse_url(route('card.fonts'), PHP_URL_PATH));
-    }
-
-    public function test_export_lab_is_admin_only_and_renders(): void
-    {
-        $this->signIn('staff');
-        $this->get(route('admin.export-lab'))->assertForbidden();
-
-        $this->signIn();
-        $this->get(route('admin.export-lab'))->assertOk()
-            ->assertSee('سند قبض')->assertSee('فاتورة')->assertSee('ألف وخمسمائة شيكل فقط لا غير');
-        $this->postJson(route('exports.sample-xlsx'), ['action' => 'save'])->assertOk()->assertJson(['ok' => true]);
     }
 }
