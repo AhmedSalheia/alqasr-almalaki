@@ -1,5 +1,5 @@
 import './bootstrap';
-import { toBlob } from 'html-to-image';
+import { toBlob, toJpeg } from 'html-to-image';
 
 /* ------------------------------------------------------- Card rendering helpers
  * html-to-image normally embeds EVERY web font of the page (dozens of files) into one
@@ -241,6 +241,147 @@ document.addEventListener('alpine:init', () => {
                 console.error('[card]', stage, e);
                 this.report(stage, e);
                 window.toast(opts.messages.failed + ' (' + stage + ': ' + describeError(e) + ')', 'error');
+            } finally {
+                this.busy = false;
+            }
+        },
+    }));
+
+    /*
+     * PDF / Excel exports. Each document page (.qdoc) is drawn by the web view as a JPEG with the
+     * card's embedded fonts, then the server stitches the pages into a PDF (pure PHP) and saves it
+     * to Downloads or opens the share sheet. Excel files are built on the server.
+     */
+    Alpine.data('docExporter', (opts) => ({
+        busy: false,
+        log: [],
+        note(line) { this.log.unshift(line); this.log = this.log.slice(0, 12); },
+        csrf() { return document.querySelector('meta[name="csrf-token"]').content; },
+        withTimeout(promise, ms, label) {
+            return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timed out')), ms))]);
+        },
+        report(stage, error) {
+            try {
+                fetch(opts.logUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf() },
+                    body: JSON.stringify({ _token: this.csrf(), stage: 'export-' + stage, message: describeError(error), ua: navigator.userAgent }) });
+            } catch (e) { /* ignore */ }
+        },
+        async drawPage(node) {
+            await this.withTimeout(inlineImages(node), 20000, 'loading images');
+            const base = { pixelRatio: 2, quality: 0.92, backgroundColor: '#ffffff', cacheBust: false, skipAutoScale: true };
+            let options;
+            try {
+                options = { ...base, fontEmbedCSS: await this.withTimeout(loadCardFontCss(opts.fontsUrl), 20000, 'loading fonts') };
+                await document.fonts.ready;
+            } catch (e) {
+                this.report('fonts', e);
+                options = { ...base, skipFonts: true };
+            }
+            // Two renders: the first warms html-to-image's caches (WebView quirk).
+            await this.withTimeout(toJpeg(node, options), 30000, 'render');
+            return await this.withTimeout(toJpeg(node, options), 30000, 'render');
+        },
+        // Multipart, exactly like the event card upload (the transport proven on the phone).
+        // Values may be strings or [Blob, fileName].
+        async send(url, fields) {
+            const body = new FormData();
+            body.append('_token', this.csrf());
+            for (const [key, value] of Object.entries(fields)) {
+                for (const v of (Array.isArray(value) && !(value[0] instanceof Blob) ? value : [value])) {
+                    if (Array.isArray(v)) body.append(key, v[0], v[1]); else body.append(key, v);
+                }
+            }
+            let res;
+            try {
+                res = await this.withTimeout(fetch(url, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': this.csrf(), 'Accept': 'application/json' } }), 90000, 'upload');
+            } catch (e) {
+                throw Object.assign(new Error(describeError(e)), { stage: 'upload' });
+            }
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok || !json.ok) throw Object.assign(new Error(json.message || ('HTTP ' + res.status)), { stage: json.stage || 'server' });
+            return json;
+        },
+        dataUrlToBlob(dataUrl) {
+            const [head, b64] = dataUrl.split(',');
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new Blob([bytes], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
+        },
+        /* Connection check: which way of sending reaches PHP on this phone? */
+        async ping() {
+            if (this.busy) return;
+            this.busy = true;
+            const tryOne = async (label, init) => {
+                const t0 = performance.now();
+                try {
+                    const res = await this.withTimeout(fetch(opts.pingUrl, init), 20000, label);
+                    const json = await res.json().catch(() => ({}));
+                    this.note((res.ok && json.ok ? '✓ ' : '✗ ') + label + ': HTTP ' + res.status + ' via ' + (json.via || '?') + ' fields ' + (json.fields ?? '?') + ' file ' + (json.file_bytes ?? 0) + 'B (' + Math.round(performance.now() - t0) + 'ms)');
+                } catch (e) {
+                    this.note('✗ ' + label + ': ' + describeError(e));
+                }
+            };
+            const headers = { 'X-CSRF-TOKEN': this.csrf(), 'Accept': 'application/json' };
+            const form = new FormData(); form.append('_token', this.csrf()); form.append('echo', 'form');
+            await tryOne('multipart', { method: 'POST', headers, body: form });
+            const withFile = new FormData(); withFile.append('_token', this.csrf()); withFile.append('pages[]', new Blob([new Uint8Array(300000)], { type: 'image/jpeg' }), 'p.jpg');
+            await tryOne('multipart+300KB', { method: 'POST', headers, body: withFile });
+            await tryOne('json', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ _token: this.csrf(), echo: 'json' }) });
+            await tryOne('urlencoded', { method: 'POST', headers, body: new URLSearchParams({ _token: this.csrf(), echo: 'url' }) });
+            this.busy = false;
+        },
+        finish(json, t0) {
+            const secs = ((performance.now() - t0) / 1000).toFixed(1);
+            if (json.mode === 'browser' && json.url) {
+                const a = document.createElement('a');
+                a.href = json.url; a.download = json.file; document.body.appendChild(a); a.click(); a.remove();
+            }
+            const what = { saved: 'saved to Downloads', share: 'share sheet opened', browser: 'downloaded' }[json.mode] || json.mode;
+            this.note('✓ ' + json.file + ' — ' + what + ' (' + secs + 's)');
+            const m = opts.messages || {};
+            window.toast(json.mode === 'saved' ? (m.saved || 'تم الحفظ في التنزيلات') : (json.mode === 'share' ? (m.share || 'تم فتح المشاركة') : (m.browser || 'تم التنزيل')));
+        },
+        async exportPdf(which, action) {
+            if (this.busy) return;
+            this.busy = true;
+            const t0 = performance.now();
+            let stage = 'render';
+            try {
+                const docs = opts.docs || { voucher: [['doc-voucher', 'A5-landscape']], invoice: [['doc-invoice', 'A4']] };
+                if (!opts.docs) docs.both = [...docs.voucher, ...docs.invoice];
+                const pages = [], sizes = [];
+                for (const [id, size] of docs[which]) {
+                    const node = document.getElementById(id);
+                    if (!node) throw new Error(id + ' not found');
+                    const blob = this.dataUrlToBlob(await this.drawPage(node));
+                    pages.push([blob, id + '.jpg']);
+                    sizes.push(size);
+                    this.note('… ' + id + ' drawn ' + Math.round(blob.size / 1024) + ' KB (' + ((performance.now() - t0) / 1000).toFixed(1) + 's)');
+                }
+                stage = 'upload';
+                const names = opts.names || { voucher: 'receipt-voucher', invoice: 'invoice', both: 'voucher-and-invoice' };
+                this.finish(await this.send(opts.pdfUrl, { action, name: names[which], title: names[which], 'sizes[]': sizes, 'pages[]': pages }), t0);
+            } catch (e) {
+                stage = e.stage || stage;
+                console.error('[export]', stage, e);
+                this.report(stage, e);
+                this.note('✗ ' + stage + ': ' + describeError(e));
+                window.toast(((opts.messages || {}).failed || 'تعذر التصدير') + ' (' + stage + ': ' + describeError(e) + ')', 'error');
+            } finally {
+                this.busy = false;
+            }
+        },
+        async exportXlsx(action) {
+            if (this.busy) return;
+            this.busy = true;
+            const t0 = performance.now();
+            try {
+                this.finish(await this.send(opts.xlsxUrl, { action, name: 'financial-report' }), t0);
+            } catch (e) {
+                this.report('xlsx', e);
+                this.note('✗ xlsx: ' + describeError(e));
+                window.toast('تعذر التصدير (' + describeError(e) + ')', 'error');
             } finally {
                 this.busy = false;
             }

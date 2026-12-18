@@ -5,6 +5,11 @@
             "name": "Gallery.SaveImage",
             "android": "com.alqasr.gallerysaver.GalleryFunctions.SaveImage",
             "description": "Copy an image file into the device photo gallery"
+        },
+        {
+            "name": "Gallery.SaveFile",
+            "android": "com.alqasr.gallerysaver.GalleryFunctions.SaveFile",
+            "description": "Copy a file (PDF, Excel) into the phone's Downloads folder"
         }
     ],
     "android": {

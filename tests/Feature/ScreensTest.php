@@ -69,8 +69,11 @@ class ScreensTest extends TestCase
         $e = Event::firstOrFail();
         $this->assertSame('0599123456', $e->phone);
         $this->assertSame('+972522333444', $e->dj_phone);
-        $this->assertEquals(3000, $e->paid_amount);
+        // The deposit becomes a receipt voucher; the opening balance of a new reservation is 0.
+        $this->assertEquals(0, $e->paid_amount);
+        $this->assertEquals(3000, $e->totalPaid());
         $this->assertEquals(6000, $e->remaining());
+        $this->assertSame(1, $e->payments()->count());
         $this->assertSame(Event::PENDING, $e->sync_status);
         $this->assertSame('u1', $e->created_by);
     }

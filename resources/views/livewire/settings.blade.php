@@ -92,7 +92,27 @@
         <h2 class="field-label"><x-icon name="smartphone" class="size-4 text-accent" />{{ __('app.this_device') }}</h2>
         <div class="text-[15px] font-bold text-ink">{{ $deviceName }}</div>
         <div class="mt-0.5 break-all font-latin text-[12px] text-ink-soft" dir="ltr">{{ $deviceId }}</div>
+        <div class="mt-2 flex items-center justify-between text-[13px]">
+            <span class="text-ink-soft">{{ __('finance.device_code') }}</span>
+            <span class="font-latin font-bold text-ink">{{ $deviceCode !== null ? str_pad((string) $deviceCode, 2, '0', STR_PAD_LEFT) : __('finance.device_code_pending') }}</span>
+        </div>
     </section>
+
+    {{-- Finance (admins) --}}
+    @if ($isAdmin)
+        <a href="{{ route('admin.expenses') }}" wire:navigate class="panel flex items-center justify-between p-5 text-[15px] font-bold text-ink">
+            <span class="flex items-center gap-2"><x-icon name="wallet" class="size-4 text-accent" />{{ __('finance.weekly_expenses') }}</span>
+            <x-icon name="chevron-right" class="size-5 text-ink-soft rtl:rotate-180" />
+        </a>
+    @endif
+
+    {{-- Proof of concept: PDF / Excel export test page (admins) --}}
+    @if ($isAdmin)
+        <a href="{{ route('admin.export-lab') }}" wire:navigate class="panel flex items-center justify-between p-5 text-[15px] font-bold text-ink">
+            <span class="flex items-center gap-2"><x-icon name="download" class="size-4 text-accent" />تجربة تصدير PDF و Excel</span>
+            <x-icon name="chevron-right" class="size-5 text-ink-soft rtl:rotate-180" />
+        </a>
+    @endif
 
     {{-- Venue details (admins): shown on every event card, synced to all phones --}}
     @if ($isAdmin)

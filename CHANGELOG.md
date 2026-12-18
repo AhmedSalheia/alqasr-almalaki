@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-18
+
+### Added
+- Receipt vouchers (سندات القبض): "تسجيل دفعة" on every reservation (staff and admins) records a payment and issues a numbered voucher, shown on the reservation and exportable as a half-A4 PDF (save to Downloads or share). Admins can cancel a voucher (with a reason); nothing is ever deleted. A new reservation can take its first payment (deposit) right in the form.
+- A reservation's paid amount is now its opening balance (what was paid before vouchers) plus its vouchers; the remaining amount, chips, card and month totals follow it.
+- Weekly expenses (admins, Settings → المصروفات الأسبوعية): a few lines per week by category (salaries, services, workers, maintenance, cleaning, hospitality, supplies, other), week totals, cancel instead of delete.
+- Document numbers: 8 digits = type (1 voucher, 2 invoice, 3 expense) + the phone's 2-digit code + that phone's counter, e.g. 10300021. Each phone gets its code once from Firebase (`meta/deviceCodes`); numbers never repeat and need no network after that.
+- Firestore rules for `payments`, `expenses` and `meta/deviceCodes`.
+- Export proof of concept (admins: Settings → "تجربة تصدير PDF و Excel"): sample receipt voucher (half A4) and invoice (A4) as PDF, and a sample financial report as Excel, saved to the phone's Downloads or shared. Pure PHP writers (no extensions needed): `App\Support\Export\ImagePdf`, `App\Support\Export\Xlsx`; amounts in Arabic words (`App\Support\Tafqeet`); new `Gallery.SaveFile` bridge function to save files into Downloads.
+
 ## [1.2.0] - 2026-11-04
 
 ### Added

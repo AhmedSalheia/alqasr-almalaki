@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\AppState;
 use App\Support\Venue;
 use App\Models\Event;
+use App\Models\Expense;
+use App\Models\Payment;
 use App\Services\Firebase\FirebaseClient;
 use App\Services\Firebase\FirebaseException;
 use App\Services\Firebase\OfflineException;
@@ -15,12 +17,14 @@ use Throwable;
 /**
  * Two-way sync between the local SQLite copy and Cloud Firestore.
  *
- *  push: every local row with sync_status = pending is written to events/{id}
- *        (batched commit, `updatedAt` set by the Firestore server clock).
- *  pull: every document whose `updatedAt` >= the last cursor is downloaded and
- *        upserted locally. A row that still has un-pushed local edits is kept.
+ * Collections: events (reservations), payments (receipt vouchers) and — for admins — expenses.
  *
- * Deletes are soft (deleted = true) so they reach every device.
+ *  push: every local row with sync_status = pending is written to <collection>/{id}
+ *        (batched commit, `updatedAt` set by the Firestore server clock).
+ *  pull: every document whose `updatedAt` >= the last cursor of that collection is
+ *        downloaded and upserted locally. A row that still has un-pushed local edits is kept.
+ *
+ * Nothing is hard-deleted: reservations are soft-deleted, vouchers/expenses are cancelled.
  * The app calls sync() on a timer while it is open (see config alqasr.sync_interval).
  */
 class SyncService
@@ -56,8 +60,21 @@ class SyncService
                 return ['status' => 'revoked', 'pushed' => 0, 'pulled' => 0];
             }
 
-            $pushed = $this->push($token);
-            $pulled = $this->pull($token);
+            // This phone's 2-digit code for document numbers (vouchers, expenses) — once.
+            try {
+                app(DocumentNumbers::class)->ensureDeviceCode($token);
+            } catch (OfflineException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                // Never block reservations over this (e.g. Firestore rules not updated yet).
+                \Illuminate\Support\Facades\Log::warning('[sync] phone code: '.($e instanceof FirebaseException ? $e->errorCode : $e->getMessage()));
+            }
+
+            $pushed = $pulled = 0;
+            foreach ($this->models() as $model) {
+                $pushed += $this->push($token, $model);
+                $pulled += $this->pull($token, $model);
+            }
             try {
                 $this->syncVenue($token);
             } catch (Throwable $e) {
@@ -147,17 +164,30 @@ class SyncService
         }
     }
 
-    public function push(string $token): int
+    /** @return array<int, class-string<\App\Models\Concerns\Syncs&\Illuminate\Database\Eloquent\Model>> */
+    public function models(): array
     {
-        $pending = Event::query()->where('sync_status', Event::PENDING)->orderBy('updated_at')->get();
+        // Expenses are admin-only (Firestore rules refuse them to staff).
+        return $this->session->isAdmin() ? [Event::class, Payment::class, Expense::class] : [Event::class, Payment::class];
+    }
+
+    /** @param  class-string<\App\Models\Concerns\Syncs&\Illuminate\Database\Eloquent\Model>  $model */
+    public function push(string $token, string $model = Event::class): int
+    {
+        $query = $model::query()->where('sync_status', 'pending')->orderBy('updated_at');
+        if ($model !== Event::class) {
+            // A voucher/expense goes out only once it has its number (the phone needs its code first).
+            $query->whereNotNull('number');
+        }
+        $pending = $query->get();
         if ($pending->isEmpty()) {
             return 0;
         }
 
         foreach ($pending->chunk(400) as $chunk) {
-            $writes = $chunk->map(fn (Event $e) => [
+            $writes = $chunk->map(fn ($e) => [
                 'update' => [
-                    'name' => $this->firebase->documentName('events/'.$e->id),
+                    'name' => $this->firebase->documentName($model::collection().'/'.$e->id),
                     'fields' => $e->toFirestoreFields() + [
                         'createdAt' => ['timestampValue' => $e->created_at->utc()->format('Y-m-d\TH:i:s\Z')],
                     ],
@@ -173,10 +203,10 @@ class SyncService
             // Only mark rows that were not edited again while we were pushing.
             foreach ($chunk->values() as $i => $e) {
                 $serverTime = $results[$i]['transformResults'][0]['timestampValue'] ?? null;
-                Event::query()->whereKey($e->id)
+                $model::query()->whereKey($e->id)
                     ->where('updated_at', $e->getRawOriginal('updated_at'))
                     ->update(array_filter([
-                        'sync_status' => Event::SYNCED,
+                        'sync_status' => 'synced',
                         'remote_updated_at' => $serverTime ? static::normalizeTimestamp($serverTime) : null,
                     ]));
             }
@@ -185,15 +215,21 @@ class SyncService
         return $pending->count();
     }
 
-    public function pull(string $token): int
+    public static function cursorKey(string $model): string
     {
-        $cursor = AppState::get('sync.cursor');
+        return $model === Event::class ? 'sync.cursor' : 'sync.cursor.'.$model::collection();
+    }
+
+    /** @param  class-string<\App\Models\Concerns\Syncs&\Illuminate\Database\Eloquent\Model>  $model */
+    public function pull(string $token, string $model = Event::class): int
+    {
+        $cursor = AppState::get(static::cursorKey($model));
         $count = 0;
         $guard = 0;
 
         do {
             $query = [
-                'from' => [['collectionId' => 'events']],
+                'from' => [['collectionId' => $model::collection()]],
                 'orderBy' => [['field' => ['fieldPath' => 'updatedAt'], 'direction' => 'ASCENDING']],
                 'limit' => self::PAGE,
             ];
@@ -208,35 +244,35 @@ class SyncService
             $docs = $this->firebase->runQuery($query, $token);
             $previous = $cursor;
 
-            DB::transaction(function () use ($docs, &$cursor, &$count) {
+            DB::transaction(function () use ($docs, &$cursor, &$count, $model) {
                 foreach ($docs as $doc) {
                     $doc['updatedAt'] = isset($doc['updatedAt']) ? static::normalizeTimestamp($doc['updatedAt']) : null;
                     $cursor = max((string) $cursor, (string) $doc['updatedAt']);
-                    $local = Event::query()->find($doc['id']);
+                    $local = $model::query()->find($doc['id']);
 
-                    if ($local && $local->sync_status === Event::PENDING) {
+                    if ($local && $local->sync_status === 'pending') {
                         continue; // local edit wins; it is pushed on the next cycle
                     }
                     if ($local && $local->remote_updated_at === ($doc['updatedAt'] ?? null)) {
                         continue; // already have this version
                     }
 
-                    $attrs = Event::attributesFromFirestore($doc) + [
-                        'sync_status' => Event::SYNCED,
+                    $attrs = $model::attributesFromFirestore($doc) + [
+                        'sync_status' => 'synced',
                         'remote_updated_at' => $doc['updatedAt'] ?? null,
                     ];
 
                     if ($local) {
                         $local->fill($attrs)->saveQuietly();
                     } else {
-                        $e = new Event(['id' => $doc['id']] + $attrs);
+                        $e = new $model(['id' => $doc['id']] + $attrs);
                         $e->saveQuietly();
                     }
                     $count++;
                 }
             });
 
-            AppState::put('sync.cursor', $cursor);
+            AppState::put(static::cursorKey($model), $cursor);
             $guard++;
         // Another full page with an advancing cursor means there may be more.
         } while (count($docs) >= self::PAGE && $cursor !== $previous && $guard < 50);
@@ -259,7 +295,7 @@ class SyncService
 
     public function pendingCount(): int
     {
-        return Event::query()->where('sync_status', Event::PENDING)->count();
+        return collect($this->models())->sum(fn ($m) => $m::query()->where('sync_status', 'pending')->count());
     }
 
     /** @return array{online:bool|null, last_success_at:?string, pending:int, error:?string} */
