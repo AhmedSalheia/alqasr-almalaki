@@ -23,12 +23,15 @@
             @if ($compact)
                 <span class="inline-flex items-center gap-1"><x-icon name="clock" class="size-3.5 text-accent" />{{ Format::timeRange($event->start_time, $event->end_time) }}</span>
             @endif
-            @if ($event->dj_name)
+            @if ($event->dj_name && ! $event->isEventType())
                 <span class="inline-flex items-center gap-1"><x-icon name="music" class="size-3.5 text-accent" />{{ $event->dj_name }}</span>
             @endif
             <span class="inline-flex items-center gap-1"><x-icon name="wallet" class="size-3.5 text-accent" />{{ Format::money($event->netCost()) }}</span>
         </div>
         <div class="mt-2 flex flex-wrap gap-1.5">
+            @if ($event->isEventType())
+                <span class="chip bg-navy-900/8 text-navy-800 dark:bg-ivory-100/10 dark:text-ivory-100"><x-icon name="calendar" class="size-3" stroke="2.4" />{{ __('event.event_tag') }}</span>
+            @endif
             @if ($event->isMorning())
                 <span class="chip bg-morning/12 text-morning"><x-icon name="sun" class="size-3" stroke="2.4" />{{ __('event.morning') }}</span>
             @endif

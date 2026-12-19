@@ -60,6 +60,9 @@
         @foreach ([['method_cash', $s['cash']], ['method_bank', $s['bank']], ['opening_in_period', $s['opening']], ['outstanding', $s['outstanding']]] as [$k, $v])
             <div class="flex items-center justify-between px-4 py-2.5"><span class="text-ink-soft">{{ __('finance.'.$k) }}</span><span class="font-latin font-bold text-ink">{{ Format::money($v) }}</span></div>
         @endforeach
+        @foreach ($s['by_type'] as $type => $row)
+            <div class="flex items-center justify-between px-4 py-2.5"><span class="text-ink-soft">{{ __('event.type_'.$type) }} <span class="font-latin">({{ $row['count'] }})</span></span><span class="font-latin font-bold text-ink">{{ Format::money($row['booked']) }}</span></div>
+        @endforeach
     </section>
 
     <section class="panel p-4">

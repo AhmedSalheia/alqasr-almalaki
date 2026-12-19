@@ -4,7 +4,7 @@
     <section class="panel relative overflow-hidden p-5 text-center animate-rise">
         <div class="pointer-events-none absolute -top-16 start-1/2 size-56 -translate-x-1/2 rounded-full bg-gold-500/15 blur-3xl rtl:translate-x-1/2"></div>
         <div class="relative">
-            <div class="text-[12px] font-bold tracking-wide text-accent">{{ __('event.card_title') }}</div>
+            <div class="text-[12px] font-bold tracking-wide text-accent">{{ __('event.card_title'.$event->typeSuffix()) }}</div>
             <h1 class="mt-1 font-display text-[30px] font-bold leading-tight text-ink">{{ $event->groom_name }}</h1>
             <div class="gold-hairline mx-auto my-3 w-32"></div>
             <div class="text-[15px] font-medium text-ink-soft">{{ Format::longDate($event->date) }}</div>
@@ -25,11 +25,11 @@
     <section class="panel divide-y divide-line">
         @php
             // [icon, label, value, is phone number, digits to call, WhatsApp number]
-            $rows = [
-                ['phone', __('event.phone'), $event->phone ?: '—', true, $phoneDigits, $whatsapp],
-                ['music', __('event.dj_name'), $event->dj_name ?: '—', false, null, null],
-            ];
-            if ($event->dj_phone) {
+            $rows = [['phone', __('event.phone'.$event->typeSuffix()), $event->phone ?: '—', true, $phoneDigits, $whatsapp]];
+            if (! $event->isEventType()) {
+                $rows[] = ['music', __('event.dj_name'), $event->dj_name ?: '—', false, null, null];
+            }
+            if ($event->dj_phone && ! $event->isEventType()) {
                 $rows[] = ['phone', __('event.dj_phone'), \App\Support\Phone::display($event->dj_phone), true, $djDigits, $djWhatsapp];
             }
         @endphp
@@ -203,17 +203,24 @@
     {{-- Actions --}}
     <section class="grid grid-cols-2 gap-3 pt-2">
         <a href="{{ route('events.edit', $event) }}" wire:navigate class="btn-navy py-3.5"><x-icon name="edit" class="size-5" />{{ __('app.edit') }}</a>
-        <button type="button" wire:click="$set('confirmingDelete', true)" class="btn-danger py-3.5"><x-icon name="trash" class="size-5" />{{ __('app.delete') }}</button>
+        @if ($canCancel)
+            <button type="button" wire:click="$set('confirmingDelete', true)" class="btn-danger py-3.5"><x-icon name="trash" class="size-5" />{{ __('event.cancel_reservation') }}</button>
+        @else
+            <button type="button" disabled class="btn-danger py-3.5 opacity-50" title="{{ __('event.cancel_admin_only') }}"><x-icon name="trash" class="size-5" />{{ __('event.cancel_reservation') }}</button>
+        @endif
     </section>
 
     @if ($confirmingDelete)
         <div class="fixed inset-0 z-50 flex items-end bg-navy-950/60 p-4 backdrop-blur-sm" wire:click.self="$set('confirmingDelete', false)">
             <div class="panel safe-bottom mx-auto w-full max-w-md p-5 animate-rise">
                 <div class="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-rose-500/10 text-rose-600"><x-icon name="trash" class="size-6" /></div>
-                <p class="text-center text-[16px] font-bold text-ink">{{ __('event.delete_confirm') }}</p>
+                <p class="text-center text-[16px] font-bold text-ink">{{ __('event.cancel_reservation_confirm') }}</p>
+                @if ($activeVouchers > 0 || $activeInvoice)
+                    <p class="mt-1 text-center text-[14px] text-rose-600 dark:text-rose-300">{{ __('event.cancel_reservation_cascade', ['count' => $activeVouchers]) }}</p>
+                @endif
                 <div class="mt-5 grid grid-cols-2 gap-3">
                     <button type="button" wire:click="$set('confirmingDelete', false)" class="btn-ghost border border-line">{{ __('app.cancel') }}</button>
-                    <button type="button" wire:click="delete" class="btn bg-rose-600 text-white">{{ __('app.delete') }}</button>
+                    <button type="button" wire:click="delete" class="btn bg-rose-600 text-white">{{ __('event.cancel_reservation') }}</button>
                 </div>
             </div>
         </div>

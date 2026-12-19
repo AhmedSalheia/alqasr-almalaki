@@ -23,7 +23,8 @@
                 <div class="tile"><small>{{ __('finance.expenses') }}</small><b class="num" style="color:#be123c">{{ $fmt($s['expenses']) }} ₪</b><i>{{ __('finance.vouchers_count') }}: <span class="num">{{ $s['vouchers'] }}</span></i></div>
                 <div class="tile dark"><small>{{ __('finance.net') }}</small><b class="num">{{ $fmt($s['net']) }} ₪</b><i>{{ __('finance.net_hint') }}</i></div>
             </div>
-            <div class="tile" style="margin-top:12px"><small>{{ __('finance.outstanding') }}</small><b class="num" style="font-size:20px">{{ $fmt($s['outstanding']) }} ₪</b></div>
+            <div class="tile" style="margin-top:12px"><small>{{ __('finance.outstanding') }}</small><b class="num" style="font-size:20px">{{ $fmt($s['outstanding']) }} ₪</b>
+                <i>@foreach ($s['by_type'] as $type => $row){{ __('event.type_'.$type) }} (<span class="num">{{ $row['count'] }}</span>): <span class="num">{{ $fmt($row['booked']) }}</span> ₪@if (! $loop->last) · @endif @endforeach</i></div>
 
             <div class="sec">{{ __('finance.expenses_by_category') }}</div>
             <div class="bars">

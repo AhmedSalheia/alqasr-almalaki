@@ -19,6 +19,8 @@ class InvoiceShow extends Component
 
     public function mount(Invoice $invoice): void
     {
+        // Cancelled invoices are hidden from the app (they stay in Firebase for the record).
+        abort_if($invoice->cancelled, 404);
         $this->invoice = $invoice;
     }
 
@@ -28,13 +30,17 @@ class InvoiceShow extends Component
         $this->invoice = $this->invoice->fresh() ?? $this->invoice;
     }
 
-    public function cancel(Invoices $invoices): void
+    /** إلغاء الفاتورة مع حذفها: cancelled (kept in Firebase, number never reused) and hidden from the app. */
+    public function cancel(Invoices $invoices)
     {
         $this->validate(['cancelReason' => ['required', 'string', 'max:300']], [], ['cancelReason' => __('finance.cancel_reason')]);
         $invoices->cancel($this->invoice, $this->cancelReason);
-        $this->invoice = $this->invoice->fresh();
-        $this->confirmingCancel = false;
-        $this->js('toast('.json_encode(__('finance.invoice_cancelled')).')');
+        session()->flash('toast', __('finance.invoice_cancelled'));
+        $event = $this->invoice->event;
+
+        return $event && ! $event->deleted
+            ? $this->redirectRoute('events.show', $event, navigate: true)
+            : $this->redirectRoute('admin.finance', navigate: true);
     }
 
     public function render(AuthSession $session)

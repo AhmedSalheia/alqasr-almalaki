@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Reservation types: wedding (حفل زفاف, as before) and event organising (حجز تنظيم فعالية). Events ask for the organisation / organiser instead of the groom and have no DJ; the card, reservation page and lists show the type. Reports break booked income down by type (also in the PDF and Excel). Existing reservations are weddings.
+- Cancel reservation (إلغاء الحجز): removes it from every phone and cancels its receipt vouchers and invoice with the reason «أُلغي الحجز». Staff can cancel only reservations with no payments or invoice; otherwise an admin does it.
+
+### Changed
+- Cancelling an invoice now also removes it from the app (إلغاء الفاتورة وحذفها): it disappears from the reservation and the finance hub but stays in Firebase, and its number is never reused.
+- Weeks run Friday → Thursday everywhere (calendar, weekly expenses, reports).
+
 ## [1.5.0] - 2026-12-18
 
 ### Added

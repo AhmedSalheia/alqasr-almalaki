@@ -5,10 +5,21 @@
         <div class="gold-hairline mx-auto mt-2 w-40"></div>
     </div>
 
+    @php $sfx = $type === 'event' ? '_event' : ''; @endphp
     <div class="panel space-y-4 p-5">
         <div>
-            <label class="field-label" for="groom_name"><x-icon name="crown" class="size-4 text-accent" />{{ __('event.groom_name') }}</label>
-            <input id="groom_name" type="text" wire:model="groom_name" class="field font-display text-[18px]" placeholder="{{ __('event.groom_placeholder') }}" autocomplete="off" required>
+            <div class="field-label">{{ __('event.type') }}</div>
+            <div class="grid grid-cols-2 gap-2">
+                @foreach (['wedding' => ['crown', __('event.type_wedding')], 'event' => ['calendar', __('event.type_event')]] as $key => [$icon, $label])
+                    <button type="button" wire:click="setType('{{ $key }}')" @class(['flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-3 text-[14px] font-bold transition', 'border-gold-500 bg-gold-500/10 text-accent' => $type === $key, 'border-line text-ink-soft' => $type !== $key])>
+                        <x-icon :name="$icon" class="size-4" />{{ $label }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
+        <div>
+            <label class="field-label" for="groom_name"><x-icon name="{{ $type === 'event' ? 'users' : 'crown' }}" class="size-4 text-accent" />{{ __('event.groom_name'.$sfx) }}</label>
+            <input id="groom_name" type="text" wire:model="groom_name" class="field font-display text-[18px]" placeholder="{{ __('event.groom_placeholder'.$sfx) }}" autocomplete="off" required>
             @error('groom_name') <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
@@ -24,7 +35,7 @@
         </div>
 
         <div>
-            <label class="field-label" for="phone"><x-icon name="phone" class="size-4 text-accent" />{{ __('event.phone') }}</label>
+            <label class="field-label" for="phone"><x-icon name="phone" class="size-4 text-accent" />{{ __('event.phone'.$sfx) }}</label>
             <input id="phone" type="tel" inputmode="tel" dir="ltr" wire:model="phone" class="field text-start rtl:text-end" placeholder="05X XXX XXXX" autocomplete="off">
             @error('phone') <p class="field-error">{{ $message }}</p> @enderror
         </div>
@@ -43,6 +54,7 @@
         </div>
     </div>
 
+    @if ($type === 'wedding')
     <div class="panel space-y-4 p-5">
         <div class="field-label"><x-icon name="music" class="size-4 text-accent" />{{ __('event.dj') }}</div>
         <div class="grid grid-cols-2 gap-2">
@@ -78,6 +90,7 @@
             </div>
         @endif
     </div>
+    @endif
 
     <div class="panel space-y-4 p-5">
         <div class="grid grid-cols-2 gap-3">
