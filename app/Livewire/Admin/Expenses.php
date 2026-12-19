@@ -39,7 +39,7 @@ class Expenses extends Component
     {
         $d = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? CarbonImmutable::createFromFormat('!Y-m-d', $date) : CarbonImmutable::today();
 
-        return $d->startOfWeek((int) config('alqasr.week_starts_on', 6));
+        return $d->startOfWeek((int) config('alqasr.week_starts_on', 5));
     }
 
     public function previous(): void

@@ -13,7 +13,7 @@ class Invoices
 
     public static function defaultLine(Event $event): string
     {
-        return __('finance.invoice_default_line', ['date' => $event->date->format('d/m/Y')]);
+        return __($event->isEventType() ? 'finance.invoice_default_line' : 'finance.invoice_default_line_wedding', ['date' => $event->date->format('d/m/Y')]);
     }
 
     /**

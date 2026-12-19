@@ -58,7 +58,7 @@
             <div class="h-px flex-1" style="background:linear-gradient(90deg,{{ $gold }},transparent)"></div>
         </div>
 
-        <div class="mt-2 whitespace-nowrap text-[13px] font-bold tracking-wide" style="color:{{ $gold }}">{{ __('event.card_title') }}</div>
+        <div class="mt-2 whitespace-nowrap text-[13px] font-bold tracking-wide" style="color:{{ $gold }}">{{ __('event.card_title'.$event->typeSuffix()) }}</div>
         <div class="w-full overflow-hidden text-ellipsis whitespace-nowrap font-display font-bold leading-[1.35] {{ $nameSize }} {{ $royal ? 'gold-text' : 'text-navy-900' }}">{{ $event->groom_name }}</div>
 
         {{-- date & time --}}
@@ -77,8 +77,9 @@
             </div>
         </div>
 
-        {{-- DJ details & groom phone --}}
-        <div class="mt-2 grid w-full grid-cols-2 gap-3 text-start">
+        {{-- DJ details (weddings) & phone --}}
+        <div class="mt-2 grid w-full {{ $event->isEventType() ? 'grid-cols-1' : 'grid-cols-2' }} gap-3 text-start">
+            @unless ($event->isEventType())
             <div class="min-w-0 rounded-xl border {{ $tile }} px-3 py-2">
                 <div class="flex items-center gap-1 whitespace-nowrap text-[11px] font-bold" style="color:{{ $gold }}"><x-icon name="music" class="size-3" stroke="2.2" />{{ __('event.dj_details') }}</div>
                 <div dir="auto" class="truncate text-start text-[15px] font-bold leading-snug {{ $ink }}">{{ $event->dj_name ?: '—' }}</div>
@@ -86,8 +87,9 @@
                     <div class="truncate whitespace-nowrap font-latin text-[14px] font-bold {{ $soft }}" dir="ltr" style="{{ $align }}">{{ $djPhone }}</div>
                 @endif
             </div>
+            @endunless
             <div class="min-w-0 rounded-xl border {{ $tile }} px-3 py-2">
-                <div class="flex items-center gap-1 whitespace-nowrap text-[11px] font-bold" style="color:{{ $gold }}"><x-icon name="phone" class="size-3" stroke="2.2" />{{ __('event.phone') }}</div>
+                <div class="flex items-center gap-1 whitespace-nowrap text-[11px] font-bold" style="color:{{ $gold }}"><x-icon name="phone" class="size-3" stroke="2.2" />{{ __('event.phone'.$event->typeSuffix()) }}</div>
                 <div class="truncate whitespace-nowrap font-latin text-[16px] font-bold leading-snug {{ $ink }}" dir="ltr" style="{{ $align }}">{{ $event->phone ?: '—' }}</div>
             </div>
         </div>
@@ -120,7 +122,7 @@
                 @endif
             </div>
             <div class="mx-auto my-1.5 h-px w-40" style="background:linear-gradient(90deg,transparent,{{ $gold }},transparent)"></div>
-            <div class="whitespace-nowrap font-display text-[15px] font-bold" style="color:{{ $gold }}">{{ __('event.card_subtitle') }}</div>
+            <div class="whitespace-nowrap font-display text-[15px] font-bold" style="color:{{ $gold }}">{{ __('event.card_subtitle'.$event->typeSuffix()) }}</div>
             <div class="mt-0.5 whitespace-nowrap font-latin text-[11px] font-semibold {{ $soft }}" dir="ltr">{{ now()->format('Y-m-d') }}</div>
         </div>
     </div>

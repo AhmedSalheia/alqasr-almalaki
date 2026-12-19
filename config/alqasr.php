@@ -58,5 +58,5 @@ return [
     ],
 
     // First day of the week in the month grid: 0 = Sunday ... 6 = Saturday
-    'week_starts_on' => (int) env('ALQASR_WEEK_STARTS_ON', 6),
+    'week_starts_on' => (int) env('ALQASR_WEEK_STARTS_ON', 5),   // 5 = Friday (weeks run Friday → Thursday)
 ];

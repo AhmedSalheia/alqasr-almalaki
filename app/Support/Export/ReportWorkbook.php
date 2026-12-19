@@ -34,6 +34,8 @@ class ReportWorkbook
             [$t('expenses'), [$s['expenses'], $M]],
             [[$t('net'), $TL], [$s['net'], $TM]],
             [$t('outstanding'), [$s['outstanding'], $M]],
+            [__('event.type_wedding').' ('.$s['by_type']['wedding']['count'].')', [$s['by_type']['wedding']['booked'], $M]],
+            [__('event.type_event').' ('.$s['by_type']['event']['count'].')', [$s['by_type']['event']['booked'], $M]],
             [],
             [[$t('expenses_by_category'), $H], [$t('col_amount'), $H]],
         ];
@@ -53,7 +55,7 @@ class ReportWorkbook
 
         $reservations = [[[$t('col_date'), $H], [$t('col_groom'), $H], [$t('col_total'), $H], [$t('col_paid'), $H], [$t('col_remaining'), $H]]];
         foreach ($report->reservations() as $e) {
-            $reservations[] = [$e->date->format('Y-m-d'), $e->groom_name, [$e->netCost(), $M], [$e->totalPaid(), $M], [$e->remaining(), $M]];
+            $reservations[] = [$e->date->format('Y-m-d'), $e->groom_name.($e->isEventType() ? ' ('.__('event.event_tag').')' : ''), [$e->netCost(), $M], [$e->totalPaid(), $M], [$e->remaining(), $M]];
         }
         $reservations[] = [[$t('booked_income'), $TL], ['', $TL], [$s['booked'], $TM], ['', $TL], [$s['outstanding'], $TM]];
 
@@ -94,7 +96,7 @@ class ReportWorkbook
 
         $rows = [];
         foreach ($report->reservations() as $e) {
-            $rows[] = [$e->date->format('d/m/Y'), $e->groom_name, $money($e->netCost()), $money($e->totalPaid()), $money($e->remaining())];
+            $rows[] = [$e->date->format('d/m/Y'), $e->groom_name.($e->isEventType() ? ' ('.__('event.event_tag').')' : ''), $money($e->netCost()), $money($e->totalPaid()), $money($e->remaining())];
         }
         $sections[] = ['title' => $t('sheet_reservations'), 'cols' => [$t('col_date'), $t('col_groom'), $t('col_total'), $t('col_paid'), $t('col_remaining')], 'rows' => $rows];
 

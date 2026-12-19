@@ -17,7 +17,7 @@ class Finance extends Component
     {
         return view('livewire.admin.finance', [
             's' => FinanceReport::forPeriod('month', today()->toDateString())->summary(),
-            'invoices' => Invoice::query()->with('event')->latest()->limit(10)->get(),
+            'invoices' => Invoice::query()->active()->with('event')->latest()->limit(10)->get(),
         ])->title(__('finance.finance'));
     }
 }

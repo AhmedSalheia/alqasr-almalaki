@@ -148,7 +148,7 @@ class PaymentsExpensesTest extends TestCase
 
         $this->signIn();
         $c = Livewire::test(Expenses::class, ['week' => '2026-12-20'])
-            ->assertSet('week', '2026-12-19')   // weeks start on Saturday
+            ->assertSet('week', '2026-12-18')   // weeks run Friday → Thursday
             ->call('startAdding')->call('setCategory', 'salaries')->set('amount', '2200')->set('date', '2026-12-20')->set('note', 'رواتب الأسبوع')
             ->call('save')->assertHasNoErrors()
             ->call('startAdding')->call('setCategory', 'cleaning')->set('amount', '180')->set('date', '2026-12-21')->call('save');

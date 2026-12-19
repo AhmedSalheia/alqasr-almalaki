@@ -50,8 +50,25 @@ class EventShow extends Component
         $this->event = $fresh;
     }
 
+    /** Staff may cancel only reservations without payments or an invoice (those need an admin). */
+    protected function canCancel(AuthSession $session): bool
+    {
+        return $session->isAdmin()
+            || ($this->event->payments()->active()->doesntExist() && $this->event->invoices()->active()->doesntExist());
+    }
+
+    /** إلغاء الحجز: removed from every phone; its vouchers and invoice are cancelled (never hard-deleted). */
     public function delete(AuthSession $session, SyncScheduler $scheduler)
     {
+        abort_unless($this->canCancel($session), 403);
+        $reason = __('event.cancelled_with_reservation');
+        foreach ($this->event->payments()->active()->get() as $payment) {
+            app(\App\Services\Payments::class)->cancelPayment($payment, $reason);
+        }
+        foreach ($this->event->invoices()->active()->get() as $invoice) {
+            app(\App\Services\Invoices::class)->cancel($invoice, $reason);
+        }
+
         $this->event->fill([
             'deleted' => true,
             'sync_status' => Event::PENDING,
@@ -59,7 +76,7 @@ class EventShow extends Component
         ])->save();
 
         $scheduler->request();
-        session()->flash('toast', __('event.deleted'));
+        session()->flash('toast', __('event.reservation_cancelled'));
 
         return $this->redirectRoute('calendar', ['d' => $this->event->date->toDateString()], navigate: true);
     }
@@ -72,6 +89,8 @@ class EventShow extends Component
 
         return view('livewire.event-show', [
             'activeInvoice' => $this->event->activeInvoice(),
+            'activeVouchers' => $this->event->payments->where('cancelled', false)->count(),
+            'canCancel' => $this->canCancel($session),
             'isAdmin' => $session->isAdmin(),
             'payments' => $this->event->payments->sortByDesc(fn ($p) => $p->date->format('Y-m-d').$p->created_at)->values(),
             'isNative' => Native::isNative(),
