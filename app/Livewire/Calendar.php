@@ -120,7 +120,7 @@ class Calendar extends Component
     {
         $isAdmin = $session->isAdmin();
         $selected = $this->current();
-        $weekStart = (int) config('alqasr.week_starts_on', 6);
+        $weekStart = (int) config('alqasr.week_starts_on', 5);
 
         $monthStart = $selected->startOfMonth();
         $gridStart = $monthStart->startOfWeek($weekStart);

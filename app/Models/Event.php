@@ -37,7 +37,7 @@ class Event extends Model implements Syncs
     public const PENDING = 'pending';
 
     protected $fillable = [
-        'id', 'groom_name', 'date', 'start_time', 'end_time', 'dj_name', 'dj_phone', 'phone',
+        'id', 'type', 'groom_name', 'date', 'start_time', 'end_time', 'dj_name', 'dj_phone', 'phone',
         'total_cost', 'discount', 'paid_amount', 'notes', 'created_by', 'created_by_name',
         'updated_by_name', 'deleted', 'sync_status', 'remote_updated_at',
     ];
@@ -82,9 +82,23 @@ class Event extends Model implements Syncs
         return (float) $this->discount > 0;
     }
 
+    public const TYPES = ['wedding', 'event'];
+
     public static function collection(): string
     {
         return 'events';
+    }
+
+    /** حجز تنظيم فعالية (no DJ, organiser instead of groom). Otherwise a wedding. */
+    public function isEventType(): bool
+    {
+        return $this->type === 'event';
+    }
+
+    /** Translation key suffix for type-dependent labels: '' for weddings, '_event' for events. */
+    public function typeSuffix(): string
+    {
+        return $this->isEventType() ? '_event' : '';
     }
 
     public function payments(): HasMany
@@ -166,6 +180,7 @@ class Event extends Model implements Syncs
     public function toFirestoreFields(): array
     {
         return [
+            'type' => ['stringValue' => $this->isEventType() ? 'event' : 'wedding'],
             'groomName' => ['stringValue' => $this->groom_name],
             'date' => ['stringValue' => $this->date->format('Y-m-d')],
             'startTime' => ['stringValue' => $this->start_time],
@@ -188,6 +203,7 @@ class Event extends Model implements Syncs
     public static function attributesFromFirestore(array $data): array
     {
         return [
+            'type' => ($data['type'] ?? '') === 'event' ? 'event' : 'wedding',
             'groom_name' => (string) ($data['groomName'] ?? ''),
             'date' => (string) ($data['date'] ?? now()->toDateString()),
             'start_time' => (string) ($data['startTime'] ?? '20:00'),

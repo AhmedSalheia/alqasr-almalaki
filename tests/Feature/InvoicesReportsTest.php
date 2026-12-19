@@ -114,9 +114,9 @@ class InvoicesReportsTest extends TestCase
         $this->assertEquals(500, $s['outstanding']);
         $this->assertSame(['salaries' => 2200.0, 'cleaning' => 180.0], $s['by_category']);
 
-        $week = FinanceReport::forPeriod('week', '2026-12-20');          // Sat 19 → Fri 25
-        $this->assertSame(['2026-12-19', '2026-12-25'], [$week->from->toDateString(), $week->to->toDateString()]);
-        $this->assertEquals(500, $week->summary()['collected']);         // only the 19th's bank payment (opening counts with the 26th)
+        $week = FinanceReport::forPeriod('week', '2026-12-20');          // Fri 18 → Thu 24
+        $this->assertSame(['2026-12-18', '2026-12-24'], [$week->from->toDateString(), $week->to->toDateString()]);
+        $this->assertEquals(2000, $week->summary()['collected']);        // the 18th + 19th payments (opening counts with the 26th)
     }
 
     public function test_report_page_exports_and_pages_split(): void

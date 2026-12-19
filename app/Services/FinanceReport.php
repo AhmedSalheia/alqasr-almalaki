@@ -35,7 +35,7 @@ class FinanceReport
         $d = CarbonImmutable::createFromFormat('!Y-m-d', $date);
 
         return match ($period) {
-            'week' => new static($d->startOfWeek((int) config('alqasr.week_starts_on', 6)), $d->startOfWeek((int) config('alqasr.week_starts_on', 6))->addDays(6)),
+            'week' => new static($d->startOfWeek((int) config('alqasr.week_starts_on', 5)), $d->startOfWeek((int) config('alqasr.week_starts_on', 5))->addDays(6)),
             'year' => new static($d->startOfYear(), $d->endOfYear()->startOfDay()),
             default => new static($d->startOfMonth(), $d->endOfMonth()->startOfDay()),
         };
@@ -86,6 +86,11 @@ class FinanceReport
             }
         }
         arsort($byCategory);
+        $byType = [];
+        foreach (Event::TYPES as $type) {
+            $of = $reservations->filter(fn (Event $e) => ($e->isEventType() ? 'event' : 'wedding') === $type);
+            $byType[$type] = ['count' => $of->count(), 'booked' => round($of->sum(fn (Event $e) => $e->netCost()), 2)];
+        }
 
         return [
             'from' => $this->from->toDateString(),
@@ -100,6 +105,7 @@ class FinanceReport
             'collected' => $collected,
             'expenses' => $spent,
             'by_category' => $byCategory,
+            'by_type' => $byType,
             'net' => round($collected - $spent, 2),
         ];
     }

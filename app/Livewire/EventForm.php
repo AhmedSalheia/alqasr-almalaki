@@ -27,6 +27,9 @@ class EventForm extends Component
 
     public string $end_time = '';
 
+    /** wedding (حجز حفل زفاف) | event (حجز تنظيم فعالية — no DJ). */
+    public string $type = 'wedding';
+
     /** false = the venue DJ (config alqasr.venue_dj), true = an external DJ typed in by hand. */
     public bool $dj_external = false;
 
@@ -59,6 +62,7 @@ class EventForm extends Component
             $this->date = $event->date->toDateString();
             $this->start_time = $event->start_time;
             $this->end_time = (string) $event->end_time;
+            $this->type = $event->isEventType() ? 'event' : 'wedding';
             $this->dj_external = static::isExternalDj($event->dj_name, $event->dj_phone);
             if ($this->dj_external) {
                 $this->dj_name = (string) $event->dj_name;
@@ -101,6 +105,12 @@ class EventForm extends Component
         return max(0, $total - $discount);
     }
 
+    public function setType(string $type): void
+    {
+        $this->type = in_array($type, Event::TYPES, true) ? $type : 'wedding';
+        $this->resetErrorBag(['dj_name', 'dj_phone']);
+    }
+
     public function useVenueDj(): void
     {
         $this->dj_external = false;
@@ -126,8 +136,9 @@ class EventForm extends Component
             'date' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i'],
-            'dj_name' => [Rule::requiredIf($this->dj_external), 'nullable', 'string', 'max:120'],
-            'dj_phone' => [Rule::requiredIf($this->dj_external), 'nullable', 'string', 'max:30', 'regex:/^[0-9\-\s()]{6,30}$/'],
+            'type' => [Rule::in(Event::TYPES)],
+            'dj_name' => [Rule::requiredIf($this->type === 'wedding' && $this->dj_external), 'nullable', 'string', 'max:120'],
+            'dj_phone' => [Rule::requiredIf($this->type === 'wedding' && $this->dj_external), 'nullable', 'string', 'max:30', 'regex:/^[0-9\-\s()]{6,30}$/'],
             'dj_phone_code' => [Rule::in(Phone::CODES)],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
             'total_cost' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
@@ -201,7 +212,10 @@ class EventForm extends Component
         foreach (['dj_name', 'dj_phone', 'phone', 'notes'] as $f) {
             $data[$f] = filled($data[$f]) ? trim($data[$f]) : null;
         }
-        if ($this->dj_external) {
+        if ($this->type === 'event') {
+            // Event-organising reservations have no DJ.
+            $data['dj_name'] = $data['dj_phone'] = null;
+        } elseif ($this->dj_external) {
             $data['dj_phone'] = Phone::join($this->dj_phone_code, $data['dj_phone']);
         } else {
             $data['dj_name'] = Venue::value('dj_name');
